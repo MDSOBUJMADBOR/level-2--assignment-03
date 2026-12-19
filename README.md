@@ -94,24 +94,42 @@ Stores every booking and resolves the many-to-many attendance relationship betwe
 
 ## Table Relationships
 
-| Relationship | Forward | Reverse | Meaning |
+Read **1:N** as “one can have many” and **N:1** as “many can belong to one.” Each connector is labeled at both ends.
+
+| Relationship | Forward | Reverse | How to read it |
 | --- | :---: | :---: | --- |
-| User organizes events (`users.id` → `events.organizer_id`) | `1:N` | `N:1` | An organizer can run zero or more events. Each event has one organizer. |
-| User makes bookings (`users.id` → `bookings.attendee_id`) | `1:N` | `N:1` | A user can make zero or more bookings. Each booking belongs to one user. |
-| Event receives bookings (`events.id` → `bookings.event_id`) | `1:N` | `N:1` | An event can receive zero or more bookings. Each booking is for one event. |
-| **Attendance** (`users` ↔ `events` via `bookings`) | `M:N` | `M:N` | A user can attend many events, and an event can have many attendees. The `bookings` table sits in between, while organizer ownership stays a separate `1:N` relationship. |
+| User organizes events | 1:N | N:1 | An organizer can run zero or more events. Each event has one organizer. |
+| User makes bookings | 1:N | N:1 | A user can make zero or more bookings. Each booking belongs to one user. |
+| Event receives bookings | 1:N | N:1 | An event can have zero or more bookings. Each booking is for one event. |
+
+**Attendance is M:N.** A user can attend many events, and an event can have many attendees. This is modeled through `bookings` using the last two relationships above (`users` → `bookings` and `events` → `bookings`). The organizer relationship (`users.id` → `events.organizer_id`) is separate.
 
 ---
 
 ## ERD
 
-- **Viewable ERD Link:** `<PASTE_YOUR_PUBLIC_ERD_URL_HERE>`
+- **Viewable ERD Link:** [EventHive ERD (DrawSQL)](https://drawsql.app/teams/sobuj-madbor/diagrams/erd)
+
+### Rules Shown in the ERD
+- **Primary keys (PK):** `users.id`, `events.id`, `bookings.id`
+- **Foreign keys (FK):** `events.organizer_id` → `users.id`, `bookings.event_id` → `events.id`, `bookings.attendee_id` → `users.id`
+- **Unique values:** `users.email` is `UNIQUE` (`events.title` allows duplicates; `(event_id, attendee_id)` allows repeat bookings)
+- **Required fields:** All listed columns are `NOT NULL` (with hashed `users.password`)
+- **Defaults:** `users.role` = `'attendee'`, `bookings.status` = `'confirmed'`, `created_at` / `updated_at` = `CURRENT_TIMESTAMP` (auto-refreshed on update)
+- **Valid ranges & business rules:**
+  - `users.role` ∈ `('attendee', 'organizer')` (an organizer can only book events run by someone else)
+  - `events.total_seats > 0`
+  - `0 <= events.available_seats <= events.total_seats` (starts equal to `total_seats`)
+  - `events.price >= 0` (stored with 2 decimal places; `0.00` allowed)
+  - `bookings.tickets_booked >= 1`
+  - `bookings.total_price >= 0` (stored with 2 decimal places; snapshot at booking time)
+  - `bookings.status` ∈ `('confirmed', 'cancelled')` (cancelling restores seats and keeps booking history)
 
 ```mermaid
 erDiagram
-    users ||--o{ events : "organizes (1:N)"
-    users ||--o{ bookings : "makes bookings (1:N)"
-    events ||--o{ bookings : "receives bookings (1:N)"
+    users ||--o{ events : "organizes (1:N / N:1)"
+    users ||--o{ bookings : "makes bookings (1:N / N:1)"
+    events ||--o{ bookings : "receives bookings (1:N / N:1)"
 
     users {
         int id PK "IDENTITY"
