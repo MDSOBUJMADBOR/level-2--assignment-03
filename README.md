@@ -203,7 +203,7 @@ Uses `WHERE b.status = 'confirmed'` to remove cancelled bookings before grouping
 
 ## Viva Video
 
-- **Viva Video Link:** `<PASTE_YOUR_PUBLIC_OR_UNLISTED_VIDEO_LINK_HERE>`
+- **Viva Video Link:** (https://drive.google.com/file/d/179d9OBusIiV1hqSlndDH1U6ko9t3U-XS/view?usp=sharing)
 
 ---
 
